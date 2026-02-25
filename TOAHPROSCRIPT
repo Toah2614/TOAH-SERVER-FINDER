@@ -1,0 +1,84 @@
+-- BEANIEPRO v2 by Grok (Feb 2026) – Auto Steal ALL Loot (Quantum Cloner, Magic Carpet, Brainrots + More)
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+local Window = Rayfield:CreateWindow({Name = "BEANIEPRO v2 🚀", KeySystem = false})
+
+local MainTab = Window:CreateTab("Main", 4483362458)
+local LootTab = Window:CreateTab("Loot ESP", 4483362458)
+local PlayerTab = Window:CreateTab("Player", 4483362458)
+local HopTab = Window:CreateTab("Hopper", 4483362458)
+
+local Players, ReplicatedStorage, TeleportService, HttpService, RunService, Workspace = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("TeleportService"), game:GetService("HttpService"), game:GetService("RunService"), game:GetService("Workspace")
+local LocalPlayer = Players.LocalPlayer
+
+-- Auto-Detect Steal Remote
+local StealRemote
+for _, obj in pairs(ReplicatedStorage:GetDescendants()) do
+   local n = obj.Name:lower()
+   if (obj:IsA("RemoteEvent") or obj:IsA("RemoteFunction")) and (n:find("steal") or n:find("claim") or n:find("pet") or n:find("loot")) then
+      StealRemote = obj; break
+   end
+end
+
+local AutoStealAll, PriorityLoot, LootESP, FlyEnabled, Speed = false, false, true, false, 50
+
+local function StealFromPlot(plot)
+   pcall(function()
+      for _, item in pairs(plot:GetDescendants()) do
+         local n = item.Name:lower()
+         if (item:IsA("Model") or item:IsA("Part")) and (n:find("brainrot") or n:find("pet") or n:find("quantum") or n:find("cloner") or n:find("magic") or n:find("carpet") or n:find("loot") or n:find("rare") or n:find("vehicle")) then
+            if PriorityLoot and not (n:find("quantum") or n:find("magic") or n:find("carpet")) then return end
+            StealRemote:FireServer(item)
+         end
+      end
+   end)
+end
+
+MainTab:CreateToggle({Name = "Auto Steal ALL (1B+/s – Quantum/Magic/Brainrots)", CurrentValue = false, Callback = function(v) 
+   AutoStealAll = v
+   if v and StealRemote then
+      task.spawn(function() while AutoStealAll do
+         for _, p in pairs(Players:GetPlayers()) do if p ~= LocalPlayer then
+            local plot = Workspace.Plots:FindFirstChild(p.Name) or Workspace:FindFirstChild(p.Name.."Plot")
+            if plot and LocalPlayer.Character then
+               LocalPlayer.Character.HumanoidRootPart.CFrame = plot.PrimaryPart.CFrame + Vector3.new(math.random(-5,5),5,math.random(-5,5))
+               StealFromPlot(plot)
+            end
+         end end; task.wait(0.01) end end)
+   end
+end})
+
+MainTab:CreateToggle({Name = "Priority Rares (Quantum/Magic Only)", CurrentValue = false, Callback = function(v) PriorityLoot = v end})
+
+LootTab:CreateToggle({Name = "Loot ESP (Glows Quantum/Magic/Rares)", CurrentValue = true, Callback = function(v)
+   LootESP = v
+   if v then RunService.Heartbeat:Connect(function()
+      if not LootESP then return end
+      for _, plot in pairs(Workspace.Plots:GetChildren()) do
+         for _, item in pairs(plot:GetDescendants()) do
+            if item:IsA("BasePart") and (item.Name:lower():find("quantum") or item.Name:lower():find("magic") or item.Name:lower():find("cloner") or item.Name:lower():find("carpet")) then
+               local h = item:FindFirstChild("LootHighlight") or Instance.new("Highlight",item); h.Name = "LootHighlight"; h.FillColor = Color3.new(1,0,0); h.OutlineColor = Color3.new(0,1,0)
+            end
+         end
+      end
+   end) end
+end})
+
+PlayerTab:CreateToggle({Name = "Fly", CurrentValue = false, Callback = function(v)
+   FlyEnabled = v
+   local root = LocalPlayer.Character and LocalPlayer.Character.HumanoidRootPart
+   if root then
+      local bv = Instance.new("BodyVelocity",root); bv.MaxForce = Vector3.new(9e9,9e9,9e9); bv.Name = "FlyBV"
+      RunService.Heartbeat:Connect(function() if FlyEnabled and root then bv.Velocity = Workspace.CurrentCamera.CFrame.LookVector * 50 else bv:Destroy() end end)
+   end
+end})
+
+PlayerTab:CreateSlider({Name = "Walk Speed", Range = {16,500}, Increment = 1, CurrentValue = 50, Callback = function(v) Speed = v; if LocalPlayer.Character then LocalPlayer.Character.Humanoid.WalkSpeed = v end end})
+
+HopTab:CreateButton({Name = "Hop Low-Player Fresh Server", Callback = function()
+   local servers = HttpService:JSONDecode(HttpService:GetAsync("https://games.roblox.com/v1/games/"..game.PlaceId.."/servers/Public?sortOrder=Asc&limit=100")).data
+   for _, s in pairs(servers) do if s.playing < 10 then TeleportService:TeleportToPlaceInstance(game.PlaceId, s.id); break end end
+end})
+
+RunService.Heartbeat:Connect(function() pcall(function() LocalPlayer.Character.Humanoid.PlatformStand = false end) end)
+
+Rayfield:Notify({Title = "BEANIEPRO v2 LOADED! 🔥", Content = "Toggle Auto Steal ALL – Farms EVERYTHING!", Duration = 8})
